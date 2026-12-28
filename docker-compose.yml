@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    container_name: jssp-app
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: qwen2.5:1.5b-instruct
+      LANGSMITH_TRACING: "false"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+
+    volumes:
+      - ./data:/app/data
+
+    mem_limit: 1280m
+    cpus: 1.5
+    restart: "no"

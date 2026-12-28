@@ -12,9 +12,17 @@ load_dotenv()
 
 
 def get_llm() -> ChatOllama:
-    model_name = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b-instruct")
+    model_name = os.getenv(
+        "OLLAMA_MODEL", "qwen2.5:1.5b-instruct"
+    )
+
+    base_url = os.getenv(
+        "OLLAMA_BASE_URL", "http://localhost:11434"
+    )
+
     return ChatOllama(
         model=model_name,
+        base_url=base_url,
         temperature=0.2,
         num_ctx=4096,
         num_predict=900,
@@ -71,6 +79,41 @@ def _sanitize_agent_response(text: str) -> str:
 
     return result
 
+def _supply_report(result: ReplanResult, focus: str) -> str:
+    """Keep all claims about times and trade-offs tied to CP-SAT outputs."""
+    d = result.disruption_summary
+    weights = d["objective_weights"]
+    operations = ", ".join(map(str, d["changed_job_operations"])) or "aucune"
+    rule = ("Opération déjà commencée ou terminée, horaire conservé."
+            if d["already_started"] else "La matière conditionne le démarrage de cette seule opération.")
+    sections = {
+        "rupture": (
+            f"**Rupture de matière** à {d['current_time']} min pendant {d['duration']} min. "
+            f"Réapprovisionnement à {d['restock_time']} min. Job {d['job_id']}, opération "
+            f"{d['operation']} prévue à {d['original_start']} min et replanifiée à {d['new_start']} min. "
+            f"{rule} La machine reste disponible pour les autres ordres."
+        ),
+        "delais": (
+            f"**Délais** — Makespan de {result.old_makespan} à {result.new_makespan} min "
+            f"({result.makespan_delta:+d} min). Retard cumulé de {d['tardiness_before']} "
+            f"à {result.total_tardiness} min. Jobs en retard après recalcul — {d['late_jobs']}."
+        ),
+        "stabilite": (
+            f"**Stabilité** — {len(result.changed_tasks)} opérations déplacées "
+            f"({result.nervousness_pct} %), soit {d['total_start_shift']} min de décalage absolu cumulé. "
+            f"Opérations déplacées du job {d['job_id']} — {operations}."
+        ),
+        "arbitrage": (
+            f"**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan "
+            f"(× {weights['w_makespan']}), du retard (× {weights['w_tardiness']}) et des "
+            f"déplacements (× {weights['w_nervousness']}). Les opérations déjà commencées "
+            f"restent fixes. Statut **{result.status}**."
+        ),
+    }
+    first = sections.pop(focus.strip().lower() if focus.strip().lower() in sections else "rupture")
+    return "\n\n".join([first, *sections.values()])
+
+
 def explain_replan(
   replan: ReplanResult,
     user_question: str = "",
@@ -101,6 +144,15 @@ def explain_replan(
         "Recopie exactement les valeurs numériques fournies sans inventer de chiffres ni faire de calculs approximatifs."
     )
 
+    supply = replan.disruption_summary.get("event_type") == "supply_delay"
+    if supply:
+        system_prompt = (
+            "Choisis la rubrique à présenter en premier pour cette rupture de matière. "
+            "Réponds par un seul mot parmi rupture, delais, stabilite, arbitrage. "
+            "Pour une demande ciblée sur un job, une machine ou les plus grands décalages, "
+            "appelle l'outil correspondant. Ne simule un redémarrage que sur demande explicite."
+        )
+
     summary_context = {
         "solver_status": replan.status,
         "disruption": replan.disruption_summary,
@@ -121,6 +173,21 @@ def explain_replan(
             )
         ),
     ]
+
+    if supply:
+        response = llm_with_tools.invoke(messages, options={"num_predict": 100})
+        report = _supply_report(replan, str(response.content))
+        if max_tool_rounds > 0:
+            for call in response.tool_calls:
+                tool = tool_map.get(call["name"])
+                if tool is not None:
+                    try:
+                        details = json.loads(tool.invoke(call["args"]))
+                    except (ValueError, TypeError):
+                        continue
+                    report += (f"\n\n**Détail de l’outil {tool.name}**\n\n```json\n"
+                               + json.dumps(details, ensure_ascii=False, indent=2) + "\n```")
+        return report
 
     response: AIMessage | Any = llm_with_tools.invoke(messages)
     rounds = 0

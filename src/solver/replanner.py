@@ -55,21 +55,68 @@ def replan_with_machine_breakdown(
     w_nervousness: float = 0.2,
     slack_factor: float = 1.25,
 ) -> ReplanResult:
-    """Re-solves the JSSP instance with a configurable multi-criteria CP-SAT objective."""
+    return _replan_existing_jobs(
+        instance, baseline, current_time, time_limit_sec, w_makespan, w_tardiness,
+        w_nervousness, slack_factor, breakdown=(machine_id, down_start, down_end),
+    )
+
+
+def replan_with_supply_delay(
+    instance: dict[str, Any], baseline: ScheduleResult, job_id: int, operation: int,
+    current_time: int, duration: int, time_limit_sec: float = 10.0,
+    w_makespan: float = 1.0, w_tardiness: float = 1.0,
+    w_nervousness: float = 0.2, slack_factor: float = 1.25,
+) -> ReplanResult:
+    """Material must be available at dispatch, including starts exactly at current_time."""
+    if any(type(v) is not int for v in (job_id, operation, current_time, duration)):
+        raise ValueError("Les identifiants et les temps doivent être entiers.")
+    if current_time < 0 or duration <= 0 or time_limit_sec <= 0:
+        raise ValueError("Instant négatif, durée ou limite de calcul non positive.")
+    expected = {(j, int(op.get("operation", i + 1)))
+                for j, job in enumerate(instance["jobs"]) for i, op in enumerate(job)}
+    if (job_id, operation) not in expected:
+        raise ValueError("Job ou opération introuvable.")
+    if {(t.job_id, t.operation) for t in baseline.tasks} != expected:
+        raise ValueError("Planning initial incomplet ou incompatible.")
+    return _replan_existing_jobs(
+        instance, baseline, current_time, time_limit_sec, w_makespan, w_tardiness,
+        w_nervousness, slack_factor, supply=(job_id, operation, duration),
+    )
+
+
+def _replan_existing_jobs(
+    instance: dict[str, Any], baseline: ScheduleResult, current_time: int,
+    time_limit_sec: float, w_makespan: float, w_tardiness: float,
+    w_nervousness: float, slack_factor: float, *,
+    breakdown: tuple[int, int, int] | None = None,
+    supply: tuple[int, int, int] | None = None,
+) -> ReplanResult:
+    """Shared CP-SAT model for disruptions that preserve the original routing."""
     model = cp_model.CpModel()
     jobs = instance["jobs"]
 
+    machine_id, down_start, down_end = breakdown or (None, 0, 0)
     breakdown_duration = max(0, down_end - down_start)
     horizon = (
         sum(int(op["processing_time"]) for job in jobs for op in job)
         + breakdown_duration
         + max(0, down_end)
     )
+    if supply:
+        target_job, target_op, delay = supply
+        restock = current_time + delay
+        horizon += max(restock, baseline.makespan)
+        if horizon > cp_model.INT_MAX // 2:
+            raise ValueError("Horizon de planification trop grand.")
     makespan = model.new_int_var(0, horizon, "makespan")
 
     baseline_map: dict[tuple[int, int], ScheduledTask] = {
         (t.job_id, t.operation): t for t in baseline.tasks
     }
+    if supply:
+        # A uniform shift of pending work preserves both machine and job order.
+        original = baseline_map[target_job, target_op]
+        offset = max(0, restock - original.start) if original.start >= current_time else 0
 
     job_tasks: list[list[tuple[cp_model.IntVar, cp_model.IntVar, cp_model.IntervalVar, int, int]]] = []
     machine_to_intervals: dict[int, list[cp_model.IntervalVar]] = {}
@@ -90,7 +137,11 @@ def replan_with_machine_breakdown(
 
             base_task = baseline_map.get((job_idx, op_num))
             if base_task is not None:
-                if base_task.end <= current_time:
+                if supply and base_task.start >= current_time:
+                    affected = (job_idx, op_num) == (target_job, target_op)
+                    model.add(start_var >= (restock if affected else current_time))
+                    model.add_hint(start_var, base_task.start + offset)
+                elif supply or base_task.end <= current_time:
                     model.add(start_var == base_task.start)
                     model.add(end_var == base_task.end)
 
@@ -216,11 +267,37 @@ def replan_with_machine_breakdown(
         "w_nervousness": float(w_nervousness),
     }
 
+    if supply:
+        event = {
+            "event_type": "supply_delay", "job_id": target_job, "operation": target_op,
+            "duration": delay, "restock_time": restock,
+            "already_started": original.start < current_time,
+            "original_start": original.start,
+        }
+        if new_tasks:
+            # Read actual completion times even when a criterion has zero weight.
+            def lateness(tasks):
+                ends = [0] * len(jobs)
+                for task in tasks:
+                    ends[task.job_id] = max(ends[task.job_id], task.end)
+                return [max(0, end - due) for end, due in zip(ends, due_dates)]
+
+            late = lateness(new_tasks)
+            total_tardiness = sum(late)
+            new_makespan = max(t.end for t in new_tasks)
+            event.update(
+                new_start=next(t.start for t in new_tasks
+                               if (t.job_id, t.operation) == (target_job, target_op)),
+                tardiness_before=sum(lateness(baseline.tasks)),
+                late_jobs=sum(value > 0 for value in late),
+                total_start_shift=sum(abs(c.new_start - c.old_start) for c in changed_tasks),
+                changed_job_operations=[c.operation for c in changed_tasks if c.job_id == target_job],
+            )
+    else:
+        event = dict(event_type="machine_breakdown", machine_id=machine_id,
+                     down_start=down_start, down_end=down_end)
     disruption_summary = {
-        "event_type": "machine_breakdown",
-        "machine_id": machine_id,
-        "down_start": down_start,
-        "down_end": down_end,
+        **event,
         "current_time": current_time,
         "num_changed_tasks": len(changed_tasks),
         "solve_time_sec": solve_time_sec,

@@ -16,6 +16,7 @@ from src.solver.replanner import (
     ReplanResult,
     replan_with_machine_breakdown,
     replan_with_rush_order,
+    replan_with_supply_delay,
 )
 
 st.set_page_config(page_title="Agent d'Ordonnancement de Production", layout="wide")
@@ -105,28 +106,22 @@ with st.sidebar:
         "Stabilité prioritaire": (0.5, 0.5, 2.0),
     }
 
-    if "w_makespan" not in st.session_state:
-        st.session_state["w_makespan"] = 1.0
-    if "w_tardiness" not in st.session_state:
-        st.session_state["w_tardiness"] = 1.0
-    if "w_nervousness" not in st.session_state:
-        st.session_state["w_nervousness"] = 0.2
-    if "last_preset" not in st.session_state:
-        st.session_state["last_preset"] = "Équilibré"
+    weight_keys = ("w_makespan", "w_tardiness", "w_nervousness")
+
+    def apply_arbitration_profile():
+        weights = ARBITRATION_PRESETS[st.session_state["arbitration_profile"]]
+        for key, weight in zip(weight_keys, weights):
+            st.session_state[key] = weight
 
     st.subheader("Arbitrage Multi-Critères")
     selected_preset = st.selectbox(
         "Profil d'arbitrage",
-        options=list(ARBITRATION_PRESETS.keys()),
-        index=list(ARBITRATION_PRESETS.keys()).index(st.session_state["last_preset"]),
+        options=list(ARBITRATION_PRESETS),
+        key="arbitration_profile",
+        on_change=apply_arbitration_profile,
     )
-
-    if selected_preset != st.session_state["last_preset"]:
-        wm, wt, wn = ARBITRATION_PRESETS[selected_preset]
-        st.session_state["w_makespan"] = wm
-        st.session_state["w_tardiness"] = wt
-        st.session_state["w_nervousness"] = wn
-        st.session_state["last_preset"] = selected_preset
+    for key, weight in zip(weight_keys, ARBITRATION_PRESETS[selected_preset]):
+        st.session_state.setdefault(key, weight)
 
     w_makespan = st.slider(
         "Poids Makespan (w_makespan)",
@@ -151,12 +146,15 @@ with st.sidebar:
     )
 
     st.subheader("Type d'Aléa")
+    supply_label = "Rupture de matière première"
     disruption_type = st.radio(
         "Scénario à simuler",
-        options=["Panne Machine", "Ordre Urgent (Rush Order)"],
+        options=["Panne Machine", "Ordre Urgent (Rush Order)", supply_label],
         horizontal=True,
     )
-    current_time = st.number_input("Instant courant (min)", min_value=0, max_value=5000, value=0, step=1)
+    is_supply = disruption_type == supply_label
+    if not is_supply:
+        current_time = st.number_input("Instant courant (min)", min_value=0, max_value=5000, value=0, step=1)
 
     if disruption_type == "Panne Machine":
         machine_id = st.number_input("Machine ID", min_value=0, max_value=100, value=int(d0.get("machine_id", 4)), step=1)
@@ -168,6 +166,32 @@ with st.sidebar:
             value=int(d0.get("start_time", 98)) + int(d0.get("duration", 10)),
             step=1,
         )
+    elif is_supply:
+        event = next((d for d in default_disruptions if d.get("type") == "supply_delay"), {})
+        prefix = f"supply_{selected_idx}"
+        if event.get("resource"):
+            st.caption(f"J2 · {event['resource']} · début et durée préremplis. Choisissez l’opération concernée.")
+        st.caption("La rupture précède les démarrages prévus à la même minute.")
+        target_job = st.selectbox("Job ID", range(len(inst["jobs"])), index=None, key=prefix+"_job")
+        operations = inst["jobs"][target_job] if target_job is not None else []
+        target_op = st.selectbox(
+            "Opération affectée", [op.get("operation", i+1) for i, op in enumerate(operations)],
+            index=None, key=f"{prefix}_op_{target_job}",
+        )
+        # Streamlit removes hidden widget keys. Keep a separate draft per instance.
+        draft_key = f"{prefix}_times"
+        start_value, duration_value = st.session_state.get(draft_key, (None, None))
+        # Older sessions may have saved empty fields. Zero is a valid start.
+        if start_value is None:
+            start_value = int(event.get("start_time", 0))
+        if duration_value is None:
+            duration_value = int(event.get("duration", 20))
+        current_time = st.number_input("Instant de rupture (min)", min_value=0,
+                                       value=start_value, step=1, key=prefix+"_time")
+        delay = st.number_input("Durée de la rupture (min)", min_value=1,
+                                value=duration_value, step=1, key=prefix+"_delay")
+        st.session_state[draft_key] = (current_time, delay)
+        st.info(f"Réapprovisionnement à {current_time + delay} min")
     else:
         num_machines = max(1, int(inst.get("num_machines", 5)))
         arrival_time = st.number_input("Arrivée ordre urgent (min)", min_value=0, max_value=5000, value=int(current_time), step=1)
@@ -177,16 +201,21 @@ with st.sidebar:
         rush_d2 = st.number_input("Op 2 — Durée (min)", min_value=1, max_value=1000, value=20, step=1)
         rush_due_input = st.number_input("Échéance souhaitée (0 = auto)", min_value=0, max_value=10000, value=0, step=1)
 
-    st.subheader("Fonction Objectif (Poids)")
-    w_makespan = st.slider("Poids Makespan", min_value=0.0, max_value=5.0, value=1.0, step=0.5)
-    w_tardiness = st.slider("Poids Retards (Tardiness)", min_value=0.0, max_value=5.0, value=1.0, step=0.5)
-    w_nervousness = st.slider("Poids Stabilité / Nervousness", min_value=0.0, max_value=2.0, value=0.2, step=0.1)
-
     question = st.text_area(
         "Question au chef d'atelier / Agent",
         value="Pourquoi le makespan a-t-il changé et quels sont les principaux arbitrages ?",
     )
     run_btn = st.button("Calculer & Replanifier avec l'Agent", type="primary", use_container_width=True)
+
+if is_supply:
+    selection = (selected_idx, target_job, target_op, current_time, delay)
+    if st.session_state.get("sim_data", {}).get("supply_selection") != selection:
+        st.session_state.pop("sim_data", None)
+    if run_btn and None in selection:
+        st.warning("Renseignez le job, l’opération, l’instant et la durée de la rupture.")
+        st.stop()
+elif st.session_state.get("sim_data", {}).get("supply_selection"):
+    st.session_state.pop("sim_data")
 
 if run_btn:
     with st.spinner("Résolution du planning initial, replanification et génération de l'explication..."):
@@ -219,6 +248,20 @@ if run_btn:
                 "question": question,
                 "explanation": "",
             }
+        elif is_supply:
+            if not baseline.tasks:
+                st.error("Planning initial indisponible. Augmentez la limite de temps.")
+                st.stop()
+            replan = replan_with_supply_delay(
+                inst, baseline, target_job, target_op, current_time, delay,
+                time_limit_sec=time_limit, w_makespan=w_makespan,
+                w_tardiness=w_tardiness, w_nervousness=w_nervousness,
+            )
+            if not replan.new_tasks:
+                st.error(f"Aucun planning révisé disponible ({replan.status}).")
+                st.stop()
+            agent_payload = dict(instance=inst, baseline=baseline, replan=replan,
+                                 current_time=current_time, question=question, explanation="")
         else:
             rush_ops = [
                 {"machine": int(rush_m1), "processing_time": int(rush_d1)},
@@ -251,6 +294,7 @@ if run_btn:
             "baseline": baseline,
             "replan": replan,
             "explanation": agent_out["explanation"],
+            "supply_selection": selection if is_supply else None,
         }
 def compute_late_jobs_count(instance: dict, rep_result: ReplanResult) -> int:
     """Compte le nombre de jobs dont la fin dépasse l'échéance (due_date) sur le planning replanifié."""
@@ -328,7 +372,13 @@ if "sim_data" in st.session_state:
     else:
         st.info(f"Statut solveur : **{solver_status}**.")
 
-    late_jobs_count = compute_late_jobs_count(inst, rep_res)
+    if is_supply:
+        summary = rep_res.disruption_summary
+        late_jobs_count = summary["late_jobs"]
+        if summary["already_started"]:
+            st.info("Opération déjà commencée ou terminée à la déclaration. Son horaire est conservé.")
+    else:
+        late_jobs_count = compute_late_jobs_count(inst, rep_res)
 
     row1_c1, row1_c2, row1_c3, row1_c4 = st.columns(4)
     row1_c1.metric("Makespan Initial", base_res.makespan)

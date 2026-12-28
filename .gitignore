@@ -16,3 +16,19 @@ Thumbs.db
 # Fichiers temporaires / logs / exports lourds si non voulus
 *.log
 *.tmp
+*.temp
+*.bak
+*.swp
+.mypy_cache/
+.ruff_cache/
+
+# Configuration locale, identifiants et modèles
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+credentials*.json
+.ollama/
+ollama_data/
+*.gguf
