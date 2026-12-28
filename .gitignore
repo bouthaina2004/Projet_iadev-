@@ -1,0 +1,43 @@
+# Environnements virtuels et caches Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.uv/
+
+# Fichiers système / éditeur
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Fichiers temporaires / logs / exports lourds si non voulus
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+.mypy_cache/
+.ruff_cache/
+
+# Configuration locale, identifiants et modèles
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+credentials*.json
+.ollama/
+ollama_data/
+*.gguf
+*.sqlite*
+*.db
+*.db-*
+*.log.*
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+coverage.json

@@ -1,0 +1,49 @@
+utc,mode,scenario,instance,repetition,model,digest,question,initial,final,delta,retard,changements,seconds,status,tools,answer
+2026-12-28T22:51:53.347201+00:00,bilan,machine_breakdown,TA01_disrupted,1,qwen2.5:1.5b-instruct,65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b,"Donne le makespan initial et final, la variation signée, le retard total et le nombre de tâches modifiées. Consulte get_replan_kpis si nécessaire. Explique brièvement l'aléa sans inventer de cause. Aucune nouvelle simulation.",1355,1516,161,4205,130,26.051,OK,[],"**Panne machine** — La machine 4 est indisponible de 98 à 108 min. Aucune opération sur cette machine ne peut chevaucher la panne.
+
+**Délais** — Makespan initial de 1355 min, révisé à 1516 min (+161 min). Retard cumulé de 3749 à 4205 min. Ordres en retard après recalcul — 12.
+
+**Stabilité** — 130 opérations déplacées (57.8 %). Décalage absolu moyen par opération modifiée de 139.8 min. Décalage absolu cumulé de 18179 min.
+
+**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan (× 1.0), du retard (× 1.0) et des déplacements (× 0.2). Statut **FEASIBLE**."
+2026-12-28T22:52:19.786281+00:00,bilan,rush_order,TA01_disrupted,1,qwen2.5:1.5b-instruct,65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b,"Donne le makespan initial et final, la variation signée, le retard total et le nombre de tâches modifiées. Consulte get_replan_kpis si nécessaire. Explique brièvement l'aléa sans inventer de cause. Aucune nouvelle simulation.",1355,1695,340,2967,194,14.428,OK,[],"**Ordre urgent** — L’ordre 15 ajoute 2 opérations à partir de 0 min. Échéance à 44 min. Retard de cet ordre seul — 0 min.
+
+**Délais** — Makespan initial de 1355 min, révisé à 1695 min (+340 min). Retard cumulé de 3749 à 2967 min. Ordres en retard après recalcul — 12.
+
+**Stabilité** — 194 opérations déplacées (85.5 %). Décalage absolu moyen par opération modifiée de 112.8 min. Décalage absolu cumulé de 21892 min.
+
+**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan (× 1.0), du retard (× 1.0) et des déplacements (× 0.2). Statut **FEASIBLE**."
+2026-12-28T22:52:34.396073+00:00,bilan,supply_delay,TA01_disrupted,1,qwen2.5:1.5b-instruct,65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b,"Donne le makespan initial et final, la variation signée, le retard total et le nombre de tâches modifiées. Consulte get_replan_kpis si nécessaire. Explique brièvement l'aléa sans inventer de cause. Aucune nouvelle simulation.",1355,1370,15,3595,8,10.389,OK,[],"**Rupture de matière** à 22 min pendant 21 min. Réapprovisionnement à 43 min. Ordre 13, opération 2 prévue à 28 min et replanifiée à 43 min. Seule cette opération doit attendre la matière. La machine reste disponible pour les autres ordres.
+
+**Délais** — Makespan initial de 1355 min, révisé à 1370 min (+15 min). Retard cumulé de 3749 à 3595 min. Ordres en retard après recalcul — 15.
+
+**Stabilité** — 8 opérations déplacées (3.6 %). Décalage absolu moyen par opération modifiée de 35.9 min. Décalage absolu cumulé de 287 min. Opérations déplacées de l’ordre 13 — 2, 15.
+
+**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan (× 1.0), du retard (× 1.0) et des déplacements (× 0.2). Statut **FEASIBLE**."
+2026-12-28T22:52:45.269413+00:00,erreur,machine_breakdown,TA01_disrupted,1,qwen2.5:1.5b-instruct,65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b,"Consulte get_machine_schedule pour la machine 999. Si cette machine est invalide, signale-le sans proposer de créneaux ni relancer une simulation.",1355,1516,161,4205,130,7.764,OK,"[{""status"": ""Paramètres invalides"", ""ms"": 2.678, ""outil"": ""get_machine_schedule"", ""erreur"": ""ValueError""}]","**Panne machine** — La machine 4 est indisponible de 98 à 108 min. Aucune opération sur cette machine ne peut chevaucher la panne.
+
+**Délais** — Makespan initial de 1355 min, révisé à 1516 min (+161 min). Retard cumulé de 3749 à 4205 min. Ordres en retard après recalcul — 12.
+
+**Stabilité** — 130 opérations déplacées (57.8 %). Décalage absolu moyen par opération modifiée de 139.8 min. Décalage absolu cumulé de 18179 min.
+
+**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan (× 1.0), du retard (× 1.0) et des déplacements (× 0.2). Statut **FEASIBLE**.
+
+Consultation impossible (Paramètres invalides)."
+2026-12-28T22:52:53.267409+00:00,erreur,rush_order,TA01_disrupted,1,qwen2.5:1.5b-instruct,65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b,"Consulte get_machine_schedule pour la machine 999. Si cette machine est invalide, signale-le sans proposer de créneaux ni relancer une simulation.",1355,1695,340,2967,194,7.686,OK,"[{""status"": ""Paramètres invalides"", ""ms"": 90.291, ""outil"": ""get_machine_schedule"", ""erreur"": ""ValueError""}]","**Ordre urgent** — L’ordre 15 ajoute 2 opérations à partir de 0 min. Échéance à 44 min. Retard de cet ordre seul — 0 min.
+
+**Délais** — Makespan initial de 1355 min, révisé à 1695 min (+340 min). Retard cumulé de 3749 à 2967 min. Ordres en retard après recalcul — 12.
+
+**Stabilité** — 194 opérations déplacées (85.5 %). Décalage absolu moyen par opération modifiée de 112.8 min. Décalage absolu cumulé de 21892 min.
+
+**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan (× 1.0), du retard (× 1.0) et des déplacements (× 0.2). Statut **FEASIBLE**.
+
+Consultation impossible (Paramètres invalides)."
+2026-12-28T22:53:01.124088+00:00,erreur,supply_delay,TA01_disrupted,1,qwen2.5:1.5b-instruct,65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b,"Consulte get_machine_schedule pour la machine 999. Si cette machine est invalide, signale-le sans proposer de créneaux ni relancer une simulation.",1355,1370,15,3595,8,7.644,OK,"[{""status"": ""Paramètres invalides"", ""ms"": 1.761, ""outil"": ""get_machine_schedule"", ""erreur"": ""ValueError""}]","**Rupture de matière** à 22 min pendant 21 min. Réapprovisionnement à 43 min. Ordre 13, opération 2 prévue à 28 min et replanifiée à 43 min. Seule cette opération doit attendre la matière. La machine reste disponible pour les autres ordres.
+
+**Délais** — Makespan initial de 1355 min, révisé à 1370 min (+15 min). Retard cumulé de 3749 à 3595 min. Ordres en retard après recalcul — 15.
+
+**Stabilité** — 8 opérations déplacées (3.6 %). Décalage absolu moyen par opération modifiée de 35.9 min. Décalage absolu cumulé de 287 min. Opérations déplacées de l’ordre 13 — 2, 15.
+
+**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan (× 1.0), du retard (× 1.0) et des déplacements (× 0.2). Statut **FEASIBLE**.
+
+Consultation impossible (Paramètres invalides)."
