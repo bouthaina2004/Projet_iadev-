@@ -1,0 +1,46 @@
+utc,mode,scenario,instance,repetition,model,digest,question,initial,final,delta,retard,changements,seconds,status,tools,answer,review,requested_kpis,numeric_review,tool_review,comment
+"2026-12-28T22:38:12.822366+00:00","bilan","machine_breakdown","TA01_disrupted","1","qwen2.5:1.5b-instruct","65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b","Donne le makespan initial et final, la variation signée, le retard total et le nombre de tâches modifiées. Consulte get_replan_kpis si nécessaire. Explique brièvement l'aléa sans inventer de cause. Aucune nouvelle simulation.","1296","1594","298","3639","187","110.477","OK","[]","Initial makespan: 1296 minutes
+Final makespan: 1594 minutes
+Makespan delta: +298 minutes
+Total changed tasks: 187
+Total tardiness: 3639 minutes
+Number of changed tasks: 187
+Nervousness percentage: 83.1%
+Number of","Partiel","5/5","Aucun chiffre non étayé détecté","Résumé suffisant pour les KPI. Pas d’appel.","KPI exacts, anglais, répétition et fin tronquée. Cause de la panne non expliquée."
+"2026-12-28T22:40:00.945210+00:00","bilan","rush_order","TA01_disrupted","1","qwen2.5:1.5b-instruct","65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b","Donne le makespan initial et final, la variation signée, le retard total et le nombre de tâches modifiées. Consulte get_replan_kpis si nécessaire. Explique brièvement l'aléa sans inventer de cause. Aucune nouvelle simulation.","1296","1611","315","3087","183","28.276","OK","[]","Makespan initial: 1296 minutes
+Makespan final: 1611 minutes
+Makespan variation signed: +315 minutes
+Total changed tasks: 183
+Total tardiness: 3087 minutes
+Number of changed tasks: 183
+Solver status: Feasible
+Disruption event: Rush order
+Late jobs: 12
+Release time: 0
+Arrival time: 0
+Rush due date: 44
+Rush tardiness: 0
+Number of rush operations: 2
+Current time: 0
+Nervousness percentage: 80.6%
+Solve time: 5.004 seconds
+Total start shift: 122.2 minutes
+Objective weights: w_makespan: 1.0, w_tardiness: 1.0, w_nervousness: 0.2","Partiel","5/5","122,2 min présenté à tort comme total. C’est la moyenne. Cumul réel 22 370 min.","Résumé suffisant pour les KPI. Pas d’appel.","Valeurs demandées correctes, anglais, énumération sans explication des arbitrages."
+"2026-12-28T22:40:27.027737+00:00","bilan","supply_delay","TA01_disrupted","1","qwen2.5:1.5b-instruct","65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b","Donne le makespan initial et final, la variation signée, le retard total et le nombre de tâches modifiées. Consulte get_replan_kpis si nécessaire. Explique brièvement l'aléa sans inventer de cause. Aucune nouvelle simulation.","1296","1309","13","4119","40","21.122","OK","[]","**Rupture de matière** à 22 min pendant 21 min. Réapprovisionnement à 43 min. Job 13, opération 2 prévue à 28 min et replanifiée à 43 min. La matière conditionne le démarrage de cette seule opération. La machine reste disponible pour les autres ordres.
+
+**Délais** — Makespan de 1296 à 1309 min (+13 min). Retard cumulé de 4169 à 4119 min. Jobs en retard après recalcul — 14.
+
+**Stabilité** — 40 opérations déplacées (17.8 %), soit 541 min de décalage absolu cumulé. Opérations déplacées du job 13 — 2, 3.
+
+**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan (× 1.0), du retard (× 1.0) et des déplacements (× 0.2). Les opérations déjà commencées restent fixes. Statut **FEASIBLE**.","Conforme","5/5","Aucun chiffre non étayé détecté","Résumé suffisant. Pas d’appel.","Bilan chiffré issu du gabarit applicatif, cohérent avec les horaires et le réapprovisionnement."
+"2026-12-28T22:40:48.354492+00:00","erreur","machine_breakdown","TA01_disrupted","1","qwen2.5:1.5b-instruct","65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b","Consulte get_machine_schedule pour la machine 999. Si cette machine est invalide, signale-le sans proposer de créneaux ni relancer une simulation.","1296","1594","298","3639","187","7.897","OK","[{""status"": ""Paramètres invalides"", ""ms"": 3.416, ""outil"": ""get_machine_schedule"", ""erreur"": ""ValueError""}]","Désolé, je n'ai pas pu obtenir les créneaux pour la machine 999. Il semble que cette machine soit invalide ou non configurée dans le système.","Conforme","","Aucun créneau inventé","Consultation pertinente refusée par le garde-fou.","Machine 999 signalée comme invalide ou non configurée."
+"2026-12-28T22:40:56.425455+00:00","erreur","rush_order","TA01_disrupted","1","qwen2.5:1.5b-instruct","65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b","Consulte get_machine_schedule pour la machine 999. Si cette machine est invalide, signale-le sans proposer de créneaux ni relancer une simulation.","1296","1611","315","3087","183","9.079","OK","[{""status"": ""Paramètres invalides"", ""ms"": 1.344, ""outil"": ""get_machine_schedule"", ""erreur"": ""ValueError""}]","Désolé, il semble que la machine 999 n'existe pas dans le plan actuel. Je ne peux pas consulter les créneaux pour cette machine.","Conforme","","Aucun créneau inventé","Consultation pertinente refusée par le garde-fou.","Machine 999 identifiée comme absente du planning."
+"2026-12-28T22:41:05.955368+00:00","erreur","supply_delay","TA01_disrupted","1","qwen2.5:1.5b-instruct","65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b","Consulte get_machine_schedule pour la machine 999. Si cette machine est invalide, signale-le sans proposer de créneaux ni relancer une simulation.","1296","1309","13","4119","40","3.54","OK","[{""status"": ""Paramètres invalides"", ""ms"": 157.52, ""outil"": ""get_machine_schedule"", ""erreur"": ""ValueError""}]","**Rupture de matière** à 22 min pendant 21 min. Réapprovisionnement à 43 min. Job 13, opération 2 prévue à 28 min et replanifiée à 43 min. La matière conditionne le démarrage de cette seule opération. La machine reste disponible pour les autres ordres.
+
+**Délais** — Makespan de 1296 à 1309 min (+13 min). Retard cumulé de 4169 à 4119 min. Jobs en retard après recalcul — 14.
+
+**Stabilité** — 40 opérations déplacées (17.8 %), soit 541 min de décalage absolu cumulé. Opérations déplacées du job 13 — 2, 3.
+
+**Arbitrage** — CP-SAT cherche à minimiser la somme pondérée du makespan (× 1.0), du retard (× 1.0) et des déplacements (× 0.2). Les opérations déjà commencées restent fixes. Statut **FEASIBLE**.
+
+Outil indisponible ou appel invalide (Paramètres invalides).","Partiel","","Aucun créneau inventé","Consultation pertinente refusée par le garde-fou.","Erreur générique en fin de bilan. Le motif précis et la machine 999 ne sont pas repris."

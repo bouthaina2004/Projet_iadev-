@@ -1,0 +1,63 @@
+name: Qualité Python
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HF_HUB_OFFLINE: "1"
+      LANGSMITH_TRACING: "false"
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Installer les dépendances
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Tests hors ligne avec couverture des branches
+        id: tests
+        run: |
+          python -m coverage run --branch --source=src -m unittest discover -s tests -v || {
+            echo "::error::Échec des tests hors ligne. Voir les traces unittest ci-dessus."
+            exit 1
+          }
+      - name: Rapports de couverture et seuil de 80 %
+        if: always() && steps.tests.outcome != 'skipped'
+        run: |
+          python -m coverage html
+          python -m coverage json -o coverage.json
+          python -m coverage report -m --fail-under=80
+      - name: Conserver le rapport HTML et les mesures JSON
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture-python
+          path: |
+            htmlcov/
+            coverage.json
+          retention-days: 14
+          if-no-files-found: error
+      - name: Vérifier le typage
+        if: "!cancelled() && steps.tests.outcome != 'skipped'"
+        run: python -m mypy src
+      - name: Valider le déploiement Windows
+        if: "!cancelled()"
+        run: docker compose -f docker-compose.yml config --quiet
+      - name: Valider le déploiement autonome
+        if: "!cancelled()"
+        run: docker compose -f docker-compose.full.yml config --quiet
