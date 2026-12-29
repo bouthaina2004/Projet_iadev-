@@ -108,7 +108,6 @@ Les versions des dépendances Python sont fixées dans [requirements.txt](requir
 ├── pyproject.toml
 ├── requirements-dev.txt
 ├── requirements.txt
-├── explanation.md
 └── README.md
 ```
 
